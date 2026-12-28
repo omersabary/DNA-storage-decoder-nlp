@@ -6,11 +6,21 @@ This fork of [Deep-DNA-based-storage](https://github.com/itaiorr/Deep-DNA-based-
 **432 strands** instead of 55,000, with more redundancy for high error rates. The encoded strands, and instructions
 to encode and decode them, are in [genesis_432](genesis_432/README.md).
 
+| | |
+|---|---|
+| Strands | 432, each 140 nt (207 nt with primers) |
+| Error tolerance (fractions) | erasure 0.20, substitution 0.055, almost-correct 0.065 |
+| Total code rate | 0.569 (1.138 bits per base), without primers |
+
+To decode reads that still have primers, use `decode_reads.py --trim-primers`. See the
+[decoding instructions](genesis_432/README.md#how-to-decode).
+
 Changes from the original:
 - Block size 432 (was 55,000), and erasure / substitution / almost-correct fractions 0.20 / 0.055 / 0.065
   (were 0.04 / 0.0075 / 0.016).
 - `encoder.py` takes the input file on the command line.
 - New `decode_reads.py`: error-tolerant clustering, CPL and error correction, without the DNN.
+- New `primers.py` adds primers to the strands and trims them from noisy reads.
 - New `simulate_reads.py` to create noisy reads for testing, and `syndrome_table.py`, which replaces the external
   syndrome table download.
 - `C1_decoding.cpp` now clears its whole buffer, and any installed `g++` can be used.

@@ -1,9 +1,10 @@
 """Decode sequencing reads back to the original file.
 
 Steps: error-tolerant clustering by barcode, CPL reconstruction, then the
-two-layer error correction in decoder.py. Reads must start at the barcode
-(primers trimmed) and be in the forward direction. Only the barcode column of
-the strands CSV is used, never the sequences.
+two-layer error correction in decoder.py. Reads that still have primers, or
+that may be reverse complements, need --trim-primers. Without it, reads must
+start at the barcode and be in the forward direction. Only the barcode column
+of the strands CSV is used, never the sequences.
 """
 import argparse
 import csv
@@ -13,17 +14,11 @@ import shutil
 import subprocess
 import sys
 
+from primers import load_reads, trim_reads
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAYLOAD = 128
 AMBIGUOUS = -1
-
-
-def load_reads(path):
-    with open(path) as f:
-        lines = [line.strip() for line in f]
-    if lines and lines[0].startswith("@"):          # FASTQ
-        return lines[1::4]
-    return [x for x in lines if x and not x.startswith(">")]
 
 
 def cluster_reads(reads, barcodes):
@@ -122,8 +117,12 @@ if __name__ == "__main__":
     p.add_argument("output", help="decoded file to write")
     p.add_argument("--fractions", type=float, nargs=3, default=(0.20, 0.055, 0.065),
                    metavar=("ERASURE", "SUBSTITUTION", "ALMOST_CORRECT"), help="must match the encoder")
+    p.add_argument("--trim-primers", action="store_true",
+                   help="trim primers (errors allowed) and turn reverse-complement reads forward")
     a = p.parse_args()
     reads = load_reads(a.reads)
+    if a.trim_primers:
+        reads = trim_reads(reads)
     with open(a.strands, newline="") as f:
         barcodes = sorted(row["barcode"] for row in csv.DictReader(f))
     output = os.path.abspath(a.output)
