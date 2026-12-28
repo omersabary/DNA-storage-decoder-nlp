@@ -171,7 +171,7 @@ int main()
     ConvertToCyclic<uint16_t>(data, tmp, M_without_padding + t2, N);
 
 
-    for (std::size_t i = 0; i < sizeof(cyclic_data); ++i) {
+    for (std::size_t i = 0; i < total_code_len; ++i) {
         cyclic_data[i] = 0;
     }
 

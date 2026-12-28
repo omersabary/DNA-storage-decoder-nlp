@@ -50,7 +50,7 @@ class decoder:
     # TODO: Complete the params
     def __init__(self, erasure_fraction, substitution_fraction, almost_correct_fraction):
         # Constants
-        self.block_size = 55000
+        self.block_size = 432
         self.RS_block_size = 65535
         self.number_of_bases_in_long_row = 128
         self.number_of_bases_in_short_row = 112
@@ -930,7 +930,7 @@ def convert_key_to_int(syndrome):
 
 # output:
 # the decoded file can be found as "output_file.bin" or at user defined path
-def decode(erasure_fraction=0.04, substitution_fraction=0.0075, almost_correct_fraction=0.016,
+def decode(erasure_fraction=0.20, substitution_fraction=0.055, almost_correct_fraction=0.065,
                       inf_path="/Users/omersabary/Desktop/DaniellaDvir/test_finale/pilot_nanopore.DNAformer_s_v1_L.ce_sl1.size_32.pad_seq/test_omer_5/", conf_level=0.7, conf_size = 4,
                       h_matrix_path="H_matrix_identity.npy",
                       syndrom_table_pkl_path="/Users/omersabary/Dropbox/for_omer/syndromes_dict_identity.pkl",
@@ -984,7 +984,7 @@ conf_mode =
  - "DNN+Conf+CPL"
  
 '''
-def main_decoder(erasure_fraction=0.04, substitution_fraction=0.0075, almost_correct_fraction=0.016,
+def main_decoder(erasure_fraction=0.20, substitution_fraction=0.055, almost_correct_fraction=0.065,
          inf_path = "/Users/omersabary/Documents/dataNanopore-pilotSep11/inf_itai_final/Nanopore_single_flowcell_v2",
     out_put_file_path = "out_decoder.bin", file_identifier = {'A', 'C'}, conf_mode="DNN+Conf+CPL"):
     script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -1020,6 +1020,6 @@ def main_decoder(erasure_fraction=0.04, substitution_fraction=0.0075, almost_cor
            out_put_file_path=out_put_file_path, conf_level=conf_filter, conf_size=conf_size, file_iden = file_identifier, CPL_ON=CPL_ON)
 
 f_log = open("log_run.txt", "w")
-#main_decoder(erasure_fraction=0.04, substitution_fraction=0.0075, almost_correct_fraction=0.016,
+#main_decoder(erasure_fraction=0.20, substitution_fraction=0.055, almost_correct_fraction=0.065,
 #         inf_path = "/Users/omersabary/Documents/dataNanopore-pilotSep11/inf_itai_final/Nanopore_single_flowcell_v2",
 #    out_put_file_path = "out_decoder.bin", file_identifier = {'A', 'C'}, conf_mode="DNN+Conf+CPL")

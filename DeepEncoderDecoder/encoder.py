@@ -26,7 +26,7 @@ class encoder:
     # TODO: Complete the params
     def __init__(self, erasure_fraction, substitution_fraction, almost_correct_fraction):
         # Constants
-        self.block_size = 55000
+        self.block_size = 432
         self.RS_block_size = 65535
         self.number_of_RS_symbols_in_a_row = 13
         self.information_bits_in_long_row = 16*13+2*15 # 238 # Todo, functions of the redundancy
@@ -151,7 +151,7 @@ class encoder:
         hfile.write("auto constexpr t2 = " + str(self.rs_redundancy) + ";\n")
         hfile.write("auto constexpr M_orig = " + str(self.number_of_long_rows) + ";\n")
         hfile.close()
-        os.system("g++-7 -ansi -pedantic-errors -Wall -Wextra -Wno-long-long -Wno-unused-variable -O3 -o schifracopy/c1_dvir schifracopy/C1_encoding.cpp -std=c++17 -lm")
+        os.system(os.environ.get("CXX", "g++") + " -ansi -pedantic-errors -Wall -Wextra -Wno-long-long -Wno-unused-variable -O3 -o schifracopy/c1_dvir schifracopy/C1_encoding.cpp -std=c++17 -lm")
         subprocess.call(["./schifracopy/c1_dvir"])
         return
 
@@ -309,7 +309,7 @@ class encoder:
         return
 
     def perform_c2(self):
-        os.system("g++-7 -ansi -pedantic-errors -Wall -Wextra -Wno-long-long -Wno-unused-variable -O3 -o schifracopy/c2_dvir schifracopy/C2_encoding.cpp -std=c++17 -lm")
+        os.system(os.environ.get("CXX", "g++") + " -ansi -pedantic-errors -Wall -Wextra -Wno-long-long -Wno-unused-variable -O3 -o schifracopy/c2_dvir schifracopy/C2_encoding.cpp -std=c++17 -lm")
         subprocess.call(["./schifracopy/c2_dvir"])
         return
 
@@ -451,14 +451,14 @@ def generate_indices(file_1 = True, encoded_file = 'data_after_c2_encoding.txt',
 # matrix_numpy_file - matrix of the TP code - should be a .npy file
 # is indexer - true if you want indices or false
 # is primer - future? # todo: discuss it with Daniella/Itai PRIMERS for illumina adapter
-# note that this function assumes g++-7 is installed on the machine
+# note that this function assumes g++ (or the compiler named in $CXX) is installed on the machine
 
 # output:
 # TODO : fix things that it will be automated.
 # the encoded file without is in "data_after_c2_encoding.txt"
 # the encoded file with indice is in "data_after_indices.txt
-# erasure_fraction=0.04, substitution_fraction=0.0075, almost_correct_fraction=0.016
-def encode(erasure_fraction=0.04, substitution_fraction=0.0075, almost_correct_fraction=0.016,
+# defaults: erasure_fraction=0.20, substitution_fraction=0.055, almost_correct_fraction=0.065
+def encode(erasure_fraction=0.20, substitution_fraction=0.055, almost_correct_fraction=0.065,
            file_to_encode="/Users/omersabary/Dropbox/FilesToDecode/Armstrong/armstrong/DeepDNA-File1.zip",
            matrix_numpy_file='H_matrix_identity.npy', is_indexer=True, is_primer=True):
     st = time.time()
@@ -485,5 +485,22 @@ def encode(erasure_fraction=0.04, substitution_fraction=0.0075, almost_correct_f
         generate_indices(file_1=False)
 
 
-encode(file_to_encode="/Users/omersabary/Desktop/DaniellaDvir/test_finale/rand_file/random_file/rand_file.bin", is_indexer=True)
-
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Encode a file into indexed DNA strands (data_with_indices.txt)")
+    parser.add_argument("input", help="file to encode")
+    parser.add_argument("--csv", help="also write the strands as a barcode,sequence CSV file")
+    parser.add_argument("--seed", type=int, default=20261228, help="seed for the random G/T spacer base")
+    args = parser.parse_args()
+    input_path = os.path.abspath(args.input)
+    csv_path = os.path.abspath(args.csv) if args.csv else None
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+    random.seed(args.seed)
+    encode(file_to_encode=input_path)
+    with open("data_with_indices.txt") as f:
+        strands = f.read().split()
+    print("strands written: " + str(len(strands)))
+    if csv_path:
+        with open(csv_path, "w") as f:
+            f.write("barcode,sequence\n")
+            f.writelines(s[:12] + "," + s + "\n" for s in strands)

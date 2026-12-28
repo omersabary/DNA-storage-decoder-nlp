@@ -1,5 +1,22 @@
 # DNAformer allows Scalable and Robust DNA-based Storage via Coding Theory and Deep Learning 
 
+## This fork: 432-strand encoding
+
+This fork of [Deep-DNA-based-storage](https://github.com/itaiorr/Deep-DNA-based-storage) stores a short text in
+**432 strands** instead of 55,000, with more redundancy for high error rates. The encoded strands, and instructions
+to encode and decode them, are in [genesis_432](genesis_432/README.md).
+
+Changes from the original:
+- Block size 432 (was 55,000), and erasure / substitution / almost-correct fractions 0.20 / 0.055 / 0.065
+  (were 0.04 / 0.0075 / 0.016).
+- `encoder.py` takes the input file on the command line.
+- New `decode_reads.py`: error-tolerant clustering, CPL and error correction, without the DNN.
+- New `simulate_reads.py` to create noisy reads for testing, and `syndrome_table.py`, which replaces the external
+  syndrome table download.
+- `C1_decoding.cpp` now clears its whole buffer, and any installed `g++` can be used.
+
+The DNN pipeline (`deep_decoding_pipeline.py`) has the new block size and fractions but has not been tested with them.
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.14266018.svg)](https://doi.org/10.5281/zenodo.14266018)
 
 

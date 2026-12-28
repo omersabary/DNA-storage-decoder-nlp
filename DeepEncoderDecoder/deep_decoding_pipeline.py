@@ -69,9 +69,9 @@ conf_mode =
 
 '''
 
-erasure_fraction=0.04
-substitution_fraction=0.0075
-almost_correct_fraction=0.016
+erasure_fraction=0.20
+substitution_fraction=0.055
+almost_correct_fraction=0.065
 ## inference_path = "./inference/"
 inference_path = "/Users/omersabary/Documents/dataNanopore-pilotSep11/inf_itai_final/full_nanopore_size_16_old_see_dnn_robustness" ### delete this one
 out_put_file_path = "out_decoder.bin"

@@ -17,6 +17,14 @@ from indices_dic import num_to_ind
 import filecmp
 
 
+# Runs a Reed-Solomon decoder program and stops if any codeword could not be corrected.
+def run_rs_decoder(program):
+    result = subprocess.run([program], capture_output=True, text=True, check=True)
+    print(result.stdout)
+    if "Critical decoding failure" in result.stdout:
+        raise RuntimeError(program + " failed: too many missing or wrong strands for the redundancy")
+
+
 def hamming_distance(string1, string2):
     return sum(c1 != c2 for c1, c2 in zip(string1, string2))
 
@@ -48,7 +56,7 @@ class decoder:
     # TODO: Complete the params
     def __init__(self, erasure_fraction, substitution_fraction, almost_correct_fraction):
         # Constants
-        self.block_size = 55000
+        self.block_size = 432
         self.RS_block_size = 65535
         self.number_of_bases_in_long_row = 128
         self.number_of_bases_in_short_row = 112
@@ -143,9 +151,9 @@ class decoder:
         hfile.write("auto constexpr t2 = " + str(self.rs_redundancy) + ";\n")
         hfile.write("auto constexpr M_orig = " + str(self.number_of_long_rows) + ";\n")
         hfile.close()
-        os.system("g++-7 -ansi -pedantic-errors -Wall -Wextra -Wno-long-long -Wno-unused-variable -O3 -o schifracopy/c2_dvir_dec schifracopy/C2_decoding.cpp -std=c++17 -lm")
+        os.system(os.environ.get("CXX", "g++") + " -ansi -pedantic-errors -Wall -Wextra -Wno-long-long -Wno-unused-variable -O3 -o schifracopy/c2_dvir_dec schifracopy/C2_decoding.cpp -std=c++17 -lm")
 
-        subprocess.call(["./schifracopy/c2_dvir_dec"])
+        run_rs_decoder("./schifracopy/c2_dvir_dec")
         return
 
     # this function uses the syndrome dict to compute them after c_2 correction
@@ -317,9 +325,9 @@ class decoder:
 
     # c_1 is performed on the data
     def perform_c1_dec(self):
-        os.system("g++-7 -ansi -pedantic-errors -Wall -Wextra -Wno-long-long -Wno-unused-variable -O3 -o schifracopy/c1_dvir_dec schifracopy/C1_decoding.cpp -std=c++17 -lm")
+        os.system(os.environ.get("CXX", "g++") + " -ansi -pedantic-errors -Wall -Wextra -Wno-long-long -Wno-unused-variable -O3 -o schifracopy/c1_dvir_dec schifracopy/C1_decoding.cpp -std=c++17 -lm")
 
-        subprocess.call("./schifracopy/c1_dvir_dec")
+        run_rs_decoder("./schifracopy/c1_dvir_dec")
         return
 
     # input - decoded data from c_1
@@ -814,11 +822,11 @@ def convert_key_to_int(syndrome):
 # conf_level - the thresholds of the confidence of the decoder - should be a number from 0 to 1
 # h_matrix path - matrix of the TP code - should be a .npy file
 # syndrom table - pickle file with the possible syndrome - used for the syndrome-based decoding
-# note that this function assume g++-7 is installed on the machine
+# note that this function assume g++ (or the compiler named in $CXX) is installed on the machine
 
 # output:
 # the decoded file can be found as "output_file.bin" or at user defined path
-def decode(erasure_fraction=0.04, substitution_fraction=0.0075, almost_correct_fraction=0.016,
+def decode(erasure_fraction=0.20, substitution_fraction=0.055, almost_correct_fraction=0.065,
                       inf_path="/Users/omersabary/Desktop/DaniellaDvir/test_finale/pilot_nanopore.DNAformer_s_v1_L.ce_sl1.size_32.pad_seq/test_omer_5/", conf_level=0.7, conf_size = 4,
                       h_matrix_path="H_matrix_identity.npy",
                       syndrom_table_pkl_path="/Users/omersabary/Dropbox/for_omer/syndromes_dict_identity.pkl",
@@ -848,42 +856,40 @@ def decode(erasure_fraction=0.04, substitution_fraction=0.0075, almost_correct_f
     print(en - st)
     return
 
-f_log = open("log_run.txt", "w")
+# The original run on DNN + CPL inference files. To decode raw reads, use decode_reads.py.
+if __name__ == "__main__":
+    f_log = open("log_run.txt", "w")
 
-## Code parameters that were used in our experiment
+    ## Code parameters that were used in our experiment
 
-erasure_fraction=0.04
-substitution_fraction=0.0075
-almost_correct_fraction=0.016
+    erasure_fraction=0.20
+    substitution_fraction=0.055
+    almost_correct_fraction=0.065
 
-## Inference_path
-inf_path = "/Users/omersabary/Documents/dataNanopore-pilotSep11/inf_itai_final/Nanopore_single_flowcell_v2"
+    ## Inference_path
+    inf_path = "/Users/omersabary/Documents/dataNanopore-pilotSep11/inf_itai_final/Nanopore_single_flowcell_v2"
 
-## CPL resulsts path
-CPL_path = "/Users/omersabary/Documents/dataNanopore-pilotSep11/full_omer_alex_hadas/full_poolNov10/Single_Flow_Cell_Nov10_only/res_CPL/"
+    ## CPL resulsts path
+    CPL_path = "/Users/omersabary/Documents/dataNanopore-pilotSep11/full_omer_alex_hadas/full_poolNov10/Single_Flow_Cell_Nov10_only/res_CPL/"
 
-# Code utilities
-h_matrix_path = "H_matrix_identity.npy"
-## syndrome table path - used to decoding the syndrome, can be replace by multiplying the matrix.
-## the syndrome table can be download from here this link, https://www.dropbox.com/s/rml0dbnvhl5kwet/syndromes_dict_identity.pkl?dl=0
-## another link : https://drive.google.com/file/d/1QgJRKgvm8T2MHrwDhyYFveK0CMIY3C-J/view?usp=sharing
-## then this path should be replaced.
-syndrom_table_pkl_path = "/Users/omersabary/Dropbox/for_omer/syndromes_dict_identity.pkl"
+    # Code utilities
+    h_matrix_path = "H_matrix_identity.npy"
+    ## syndrome table path - used to decoding the syndrome, can be replace by multiplying the matrix.
+    ## the syndrome table can be download from here this link, https://www.dropbox.com/s/rml0dbnvhl5kwet/syndromes_dict_identity.pkl?dl=0
+    ## another link : https://drive.google.com/file/d/1QgJRKgvm8T2MHrwDhyYFveK0CMIY3C-J/view?usp=sharing
+    ## then this path should be replaced.
+    syndrom_table_pkl_path = "/Users/omersabary/Dropbox/for_omer/syndromes_dict_identity.pkl"
 
-# output file path
-out_put_file_path = "out_decoder.bin"
+    # output file path
+    out_put_file_path = "out_decoder.bin"
 
-#confidence parameter
-conf_filter = 0.7
-conf_size = 4
+    #confidence parameter
+    conf_filter = 0.7
+    conf_size = 4
 
-# file identifier
-file_identifier = {'G', 'T'}
+    # file identifier
+    file_identifier = {'G', 'T'}
 
-decode(erasure_fraction=erasure_fraction, substitution_fraction=substitution_fraction, almost_correct_fraction=almost_correct_fraction,
-       inf_path = inf_path, res_cpl_path=CPL_path, h_matrix_path=h_matrix_path, syndrom_table_pkl_path=syndrom_table_pkl_path,
-       out_put_file_path=out_put_file_path, conf_level=0.7, conf_size=4, file_iden = file_identifier)
-
-
-
-
+    decode(erasure_fraction=erasure_fraction, substitution_fraction=substitution_fraction, almost_correct_fraction=almost_correct_fraction,
+           inf_path = inf_path, res_cpl_path=CPL_path, h_matrix_path=h_matrix_path, syndrom_table_pkl_path=syndrom_table_pkl_path,
+           out_put_file_path=out_put_file_path, conf_level=0.7, conf_size=4, file_iden = file_identifier)
